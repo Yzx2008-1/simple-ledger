@@ -1,0 +1,19 @@
+# Build output
+*.exe
+*.o
+*.obj
+/build/
+
+# Runtime data and backups
+*.db
+*.db-shm
+*.db-wal
+data/*
+!data/.gitkeep
+/backups/
+
+# Local editor files
+.vscode/
+.idea/
+*.swp
+
