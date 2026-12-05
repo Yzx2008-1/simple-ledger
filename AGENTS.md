@@ -13,14 +13,14 @@ below.
 ## Required Functionality
 
 - Add income and expense records.
-- List all records with the newest first.
-- Filter by month (`YYYY-MM`), member, record type, and category.
+- List all records by date descending, then ID descending.
+- Filter by inclusive date range, member, record type, category, and literal note keyword. A month is represented by its first and last dates.
 - Edit records.
 - Delete records only after confirmation.
 - Report monthly income, expenses, and balance; income and expenses by member;
   and expenses by category.
-- Export matching records to CSV.
-- Support automatic or manual database backups.
+- CSV export is deferred beyond the first release.
+- Database backups are deferred beyond the first release.
 - Persist data in `data/ledger.db`.
 
 ## Out of Scope
@@ -85,7 +85,7 @@ information; never report success when a database operation fails.
 - Reject empty or invalid calendar dates, including invalid leap days.
 - Reject zero, negative, non-numeric, and overflowing amounts.
 - Reject or safely truncate oversized input without crashing.
-- Escape commas, quotes, and line breaks correctly in CSV fields.
+- Reject amounts with more than two decimal places; never round silently.
 - Roll back failed mutations and preserve existing data.
 - Close SQLite statements and database handles on every exit path.
 
@@ -103,7 +103,7 @@ completed module before moving on. Relevant acceptance checks include:
 - Persistence across program restarts.
 - Correct CRUD and filtering behavior.
 - Correct reports and monthly balance.
-- CSV matching database contents.
+- Deletion defaults to cancellation and requires explicit confirmation.
 - Safe handling of invalid and oversized input.
 - Usable queries with 10,000 records.
 - Warning-free compilation.
@@ -111,3 +111,4 @@ completed module before moving on. Relevant acceptance checks include:
 Use `data/ledger.db` for normal execution and a temporary database for tests.
 Do not commit generated executables, local databases, backups, or build output
 unless explicitly requested.
+
