@@ -41,8 +41,10 @@ is UTF-8 with a BOM so Excel opens Chinese text correctly. Columns:
 `id,date,member,type,category,amount,note`, where `type` is 0 for expense and 1
 for income and `amount` is in yuan with two decimals. Fields containing a comma,
 double quote, CR or LF are quoted and internal quotes are doubled (RFC 4180).
-Export writes to a `.tmp` file and renames on success; a failed export removes
-the temporary file and leaves any existing destination untouched.
+Export writes to a temporary file with the suffix `.tmp` and replaces the
+destination only after a successful write and close. If the temporary file
+already exists, export stops without changing either file. Choose another
+destination name to try again.
 
 ## Reading the code
 

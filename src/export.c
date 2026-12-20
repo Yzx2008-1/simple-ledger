@@ -1,4 +1,5 @@
 #include "export.h"
+#include <errno.h>
 #include <inttypes.h>
 #include <stdio.h>
 #ifdef _WIN32
@@ -70,11 +71,16 @@ int export_csv(Database *db, const Filter *filter, const char *path, char *error
             snprintf(error, error_size, "导出失败：文件名过长");
         return 0;
     }
-    fp = fopen(tmp, "wb");
+    fp = fopen(tmp, "wbx");
     if (!fp)
     {
         if (error && error_size)
-            snprintf(error, error_size, "导出失败：无法创建临时文件 %s", tmp);
+        {
+            if (errno == EEXIST)
+                snprintf(error, error_size, "导出失败：临时文件已存在，请更换导出文件名。");
+            else
+                snprintf(error, error_size, "导出失败：无法创建临时文件 %s", tmp);
+        }
         return 0;
     }
     /* UTF-8 BOM makes the file open correctly in Excel on Windows. */

@@ -17,18 +17,19 @@ static void add(Database *db, const char *date, const char *member, int type,
     assert(db_save(db, &r, 0));
 }
 
-static int file_has(const char *path, const char *needle)
+static void expect_file(const char *path, const char *expected)
 {
-    char buf[16384];
-    size_t n;
     FILE *fp = fopen(path, "rb");
-    if (!fp)
-        return 0;
-    n = fread(buf, 1, sizeof buf - 1, fp);
-    buf[n] = 0;
-    fclose(fp);
-    return strstr(buf, needle) != NULL;
+    assert(fp);
+    for (; *expected; ++expected)
+        assert(fgetc(fp) == (unsigned char)*expected);
+    assert(fgetc(fp) == EOF && !ferror(fp));
+    assert(fclose(fp) == 0);
 }
+
+#define HEADER "\xEF\xBB\xBFid,date,member,type,category,amount,note\n"
+#define DECEMBER_ROWS "2,2026-12-02,小红,0,餐饮,20.25,\"午餐\n聚餐\"\n" \
+                      "1,2026-12-01,\"小明,Test\",1,工资,100.50,\"月薪\"\"奖金\"\"\"\n"
 
 int main(void)
 {
@@ -50,21 +51,13 @@ int main(void)
     strcpy(f.end, "2026-12-31");
     assert(export_csv(&db, &f, csv, err, sizeof err));
 
-    assert(file_has(csv, "\xEF\xBB\xBFid,date,member,type,category,amount,note"));
-    assert(file_has(csv, "小明,Test"));            /* quoted comma */
-    assert(file_has(csv, "\"月薪\"\"奖金\"\""));   /* doubled quote */
-    assert(file_has(csv, "\"午餐\n聚餐\""));       /* quoted newline */
-    assert(file_has(csv, "100.50"));               /* cents -> yuan */
-    assert(file_has(csv, "20.25"));
-    assert(!file_has(csv, "地铁"));                /* filtered out by date */
-    assert(!file_has(csv, "3.50"));
+    expect_file(csv, HEADER DECEMBER_ROWS);
 
     /* Overwrite must succeed and keep only the matching rows. */
     memset(&f, 0, sizeof f);
     f.type = -1;
     assert(export_csv(&db, &f, csv, err, sizeof err));
-    assert(file_has(csv, "地铁"));
-    assert(file_has(csv, "3.50"));
+    expect_file(csv, HEADER DECEMBER_ROWS "3,2026-11-30,家庭共同,0,交通,3.50,地铁\n");
 
     /* A bad path must fail cleanly and report why, never claim success. */
     strcpy(badpath, "no_such_dir_xyz/out.csv");
@@ -77,12 +70,25 @@ int main(void)
     strcpy(f.start, "1999-01-01");
     strcpy(f.end, "1999-01-31");
     assert(export_csv(&db, &f, csv, err, sizeof err));
-    assert(file_has(csv, "\xEF\xBB\xBFid,date,member"));
+    expect_file(csv, HEADER);
+
+    /* A collision must preserve both files. */
+    const char *collision = "build/test_export.csv.tmp";
+    FILE *sentinel = fopen(collision, "wbx");
+    assert(sentinel);
+    assert(fputs("keep", sentinel) >= 0);
+    assert(fclose(sentinel) == 0);
+    memset(&f, 0, sizeof f);
+    f.type = -1;
+    assert(!export_csv(&db, &f, csv, err, sizeof err));
+    assert(strstr(err, "临时文件已存在"));
+    expect_file(csv, HEADER);
+    expect_file(collision, "keep");
 
     db_close(&db);
     remove("build/test_export.db");
     remove(csv);
-    remove("build/test_export.csv.tmp");
+    assert(remove(collision) == 0);
     puts("test_export OK");
     return 0;
 }
